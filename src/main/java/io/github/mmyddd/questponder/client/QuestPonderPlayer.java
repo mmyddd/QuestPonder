@@ -39,9 +39,8 @@ final class QuestPonderPlayer extends PonderUI {
         return screen;
     }
 
-    void seek(float fraction) {
+    void seek(int target) {
         var scene = getActiveScene();
-        int target = Math.round(scene.getTotalTime() * fraction);
         if (target < scene.getCurrentTime()) scene.begin();
         scene.seekToTime(target);
         clock.seek(scene.getCurrentTime());

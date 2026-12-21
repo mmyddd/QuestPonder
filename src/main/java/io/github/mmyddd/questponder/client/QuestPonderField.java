@@ -17,7 +17,7 @@ public final class QuestPonderField extends TextField {
     private static final int BAR_HEIGHT = 16;
     private static final int INSET = 19;
     private boolean seeking;
-    private float seekPosition;
+    private int seekTick;
     private final StoryBoardEntry entry;
     private final boolean loop;
     private final boolean showText;
@@ -139,13 +139,25 @@ public final class QuestPonderField extends TextField {
         }
         int start = left + INSET;
         int end = right - INSET;
-        float progress = seeking ? seekPosition : player.getActiveScene().getSceneProgress();
-        int thumb = start + Math.round((end - start) * progress);
+        var scene = player.getActiveScene();
+        int thumb = start + trackOffset(seeking ? seekTick : scene.getCurrentTime());
         int gray = 0x88cccccc;
         g.fill(start, cy - 1, end, cy + 2, gray);
         g.fill(end, cy, end + 1, cy + 1, gray);
         g.fill(start - 1, cy, start, cy + 1, white);
         g.fill(start, cy - 1, thumb, cy + 2, white);
+        boolean overTrack = isMouseOver() && getMouseY() >= getY() + height - BAR_HEIGHT
+                && mouseOffset() >= BAR_HEIGHT && mouseOffset() < previewWidth - BAR_HEIGHT;
+        int highlighted = seeking ? seekTick : overTrack ? pointerTick() : -1;
+        for (int i = 0; i < scene.getKeyframeCount(); i++) {
+            int tick = scene.getKeyframeTime(i);
+            if (tick <= 0 || tick >= scene.getTotalTime()) continue;
+            int x = start + trackOffset(tick);
+            boolean selected = tick == highlighted;
+            int size = selected ? 5 : 3;
+            g.fill(x, cy - size, x + 1, cy + size + 1, selected ? 0xffffd479 : 0xffd1d5dc);
+            if (x < thumb && !selected) g.fill(x, cy - 1, x + 1, cy + 2, 0xff667080);
+        }
         g.fill(thumb - 1, cy - 4, thumb + 2, cy + 5, white);
         g.fill(thumb, cy - 5, thumb + 1, cy + 6, white);
     }
@@ -154,8 +166,30 @@ public final class QuestPonderField extends TextField {
         return getMouseX() - getX() - (width - previewWidth) / 2;
     }
 
-    private float pointerProgress() {
-        return Math.max(0f, Math.min(1f, (mouseOffset() - INSET) / (float) (previewWidth - 2 * INSET)));
+    private int trackOffset(int tick) {
+        int total = player.getActiveScene().getTotalTime();
+        return total <= 0 ? 0 : Math.round((previewWidth - 2 * INSET) * (tick / (float) total));
+    }
+
+    private int pointerTick() {
+        var scene = player.getActiveScene();
+        int total = scene.getTotalTime();
+        int length = previewWidth - 2 * INSET;
+        int offset = mouseOffset() - INSET;
+        if (total <= 0 || offset <= 0) return 0;
+        if (offset >= length) return total;
+        int target = Math.round(total * (offset / (float) length));
+        int nearest = 3;
+        for (int i = 0; i < scene.getKeyframeCount(); i++) {
+            int tick = scene.getKeyframeTime(i);
+            if (tick <= 0 || tick >= total) continue;
+            int distance = Math.abs(trackOffset(tick) - offset);
+            if (distance < nearest) {
+                nearest = distance;
+                target = tick;
+            }
+        }
+        return target;
     }
 
     @Override
@@ -172,7 +206,7 @@ public final class QuestPonderField extends TextField {
             } else {
                 paused = true;
                 seeking = true;
-                seekPosition = pointerProgress();
+                seekTick = pointerTick();
             }
             return true;
         }
@@ -184,7 +218,7 @@ public final class QuestPonderField extends TextField {
     @Override
     public boolean mouseDragged(int button, double dx, double dy) {
         if (seeking && button == 0) {
-            seekPosition = pointerProgress();
+            seekTick = pointerTick();
             return true;
         }
         if (!pressed || button != 0) return false;
@@ -199,7 +233,7 @@ public final class QuestPonderField extends TextField {
             seeking = false;
             paused = true;
             elapsed = 0;
-            player.seek(pointerProgress());
+            player.seek(pointerTick());
             return;
         }
         if (!pressed || !button.isLeft()) return;

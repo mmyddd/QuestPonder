@@ -2,16 +2,16 @@
     id: "7DAD182476AA0101"
     filename: "questponder"
     title: "Quest Ponder"
-    icon: "create:shaft"
+    icon: "create:belt_connector"
     quests: [{
         id: "7DAD182476AA0102"
         x: 0.0d
         y: 0.0d
-        title: "传动杆"
+        title: "传送带的连接方向"
         description: [
-            "传动杆沿轴向传递转动力。"
-            "{ponder:create:shaft/relay}"
-            "观察两端的转速和方向。"
+            "传送带可以连接哪些位置的传动杆？"
+            "{ponder:create:belt/directions}"
+            "点击进度条上的刻度，逐段查看不同的连接方式。"
         ]
         tasks: [{
             id: "7DAD182476AA0103"
