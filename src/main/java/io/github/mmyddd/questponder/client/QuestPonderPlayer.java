@@ -78,6 +78,8 @@ final class QuestPonderPlayer extends PonderUI {
         Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         var sorting = RenderSystem.getVertexSorting();
         int framebuffer = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
+        boolean depthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         int[] viewport = new int[4];
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
         boolean clipped = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -86,8 +88,14 @@ final class QuestPonderPlayer extends PonderUI {
         var model = RenderSystem.getModelViewStack();
         model.pushPose();
         try {
-            RenderSystem.disableScissor();
-            var target = PreviewBuffer.acquire(width * 2, height * 2);
+            // FTB GuiHelper uses raw GL scissoring, bypassing RenderSystem's state cache.
+            // The scroll rectangle is in window pixels, not preview texture coordinates.
+            double scale = minecraft.getWindow().getGuiScale();
+            int pixelsX = Math.max(width * 2, (int) Math.ceil(w * scale));
+            int pixelsY = Math.max(height * 2, (int) Math.ceil(h * scale));
+            if (clipped) GL11.glScissor(0, 0, pixelsX, pixelsY);
+            RenderSystem.depthMask(true);
+            var target = PreviewBuffer.acquire(pixelsX, pixelsY);
             target.clear(Minecraft.ON_OSX);
             target.bindWrite(true);
             model.setIdentity();
@@ -108,7 +116,13 @@ final class QuestPonderPlayer extends PonderUI {
             RenderSystem.setProjectionMatrix(projection, sorting);
             GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer);
             RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
-            if (clipped) RenderSystem.enableScissor(clip[0], clip[1], clip[2], clip[3]);
+            RenderSystem.depthMask(depthMask);
+            if (depthTest) RenderSystem.enableDepthTest();
+            else RenderSystem.disableDepthTest();
+            if (clipped) {
+                GL11.glScissor(clip[0], clip[1], clip[2], clip[3]);
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            }
             Lighting.setupFor3DItems();
             RenderSystem.setShaderColor(1, 1, 1, 1);
         }
@@ -136,6 +150,7 @@ final class QuestPonderPlayer extends PonderUI {
             } else if (target.width != w || target.height != h) {
                 target.resize(w, h, Minecraft.ON_OSX);
             }
+            if (target.filterMode != GL11.GL_LINEAR) target.setFilterMode(GL11.GL_LINEAR);
             return target;
         }
 
