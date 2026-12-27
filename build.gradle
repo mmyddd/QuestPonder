@@ -32,6 +32,26 @@ jar {
     manifest { attributes 'MixinConfigs': "${mod_id}.mixins.json" }
 }
 
+def bundledMods = [
+    'net.createmod.ponder:Ponder-Forge-1.20.1': ponder_version,
+    'dev.engine-room.flywheel:flywheel-forge-1.20.1': flywheel_version
+]
+
+// The embedded production jars use SRG names; MixinExtras does not.
+tasks.named('jarJar') {
+    doLast {
+        def file = outputDirectory.file('META-INF/jarjar/metadata.json').get().asFile
+        def metadata = new groovy.json.JsonSlurper().parse(file)
+        bundledMods.each { id, version ->
+            def entry = metadata.jars.find { "${it.identifier.group}:${it.identifier.artifact}" == id }
+            if (!entry) throw new GradleException("Missing embedded mod: $id")
+            entry.isObfuscated = true
+            entry.version.range = "[${version},2.0)"
+        }
+        file.setText(groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(metadata)), 'UTF-8')
+    }
+}
+
 repositories {
     mavenLocal()
     mavenCentral()
@@ -75,8 +95,10 @@ dependencies {
     compileOnly(annotationProcessor('io.github.llamalad7:mixinextras-common:0.5.0-rc.3'))
     runtimeOnly 'io.github.llamalad7:mixinextras-forge:0.5.5'
     jarJar('io.github.llamalad7:mixinextras-forge:0.5.5') { transitive = false }
-    modImplementation "net.createmod.ponder:Ponder-Forge-1.20.1:${ponder_version}"
-    modImplementation "dev.engine-room.flywheel:flywheel-forge-1.20.1:${flywheel_version}"
+    bundledMods.each { id, version ->
+        modImplementation "${id}:${version}"
+        jarJar("${id}:${version}") { transitive = false }
+    }
     modImplementation 'curse.maven:ftb-library-forge-404465:7296748'
     modImplementation 'dev.architectury:architectury-forge:9.2.14'
     modRuntimeOnly 'curse.maven:ftb-teams-forge-404468:7499810'

@@ -29,10 +29,9 @@ description: [
 将 Quest Ponder 安装到 **Minecraft 1.20.1 Forge 客户端**，并确保客户端已加载：
 
 - FTB Quests `>= 2001.4.18, < 2002` 及其前置模组。
-- Ponder `>= 1.0.78, < 2` 及其前置模组。
 - 注册目标场景的模组。例如，上面的传送带演示由机械动力提供。
 
-Quest Ponder 不依赖 CTNH 或 GregTech。它播放已注册的思索场景，不需要录制视频，也不能仅靠一份结构文件生成演示。
+Quest Ponder 已内嵌 Ponder 和 Flywheel，无需单独安装这两个模组，也不依赖 CTNH 或 GregTech。它播放已注册的思索场景，不需要录制视频，也不能仅靠一份结构文件生成演示。
 
 ## 引用场景
 

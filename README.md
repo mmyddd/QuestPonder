@@ -29,10 +29,9 @@ See the [complete example chapter](examples/questponder.snbt).
 Install Quest Ponder on the **Minecraft 1.20.1 Forge** client alongside:
 
 - FTB Quests `>= 2001.4.18, < 2002` and its dependencies.
-- Ponder `>= 1.0.78, < 2` and its dependencies.
 - The mod that registers the scenes you reference, such as Create for the belt example.
 
-Quest Ponder does not require CTNH or GregTech. It displays registered scenes, not recordings or standalone structure files.
+Ponder and Flywheel are bundled. You do not need to install them separately. Quest Ponder does not require CTNH or GregTech. It displays registered scenes, not recordings or standalone structure files.
 
 ## Scene references
 
